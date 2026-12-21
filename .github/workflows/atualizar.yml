@@ -1,0 +1,25 @@
+name: Atualizar Site Serpro
+
+on:
+  push:
+    paths:
+      - 'dados.json' # Só roda quando o Google atualizar este arquivo
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Processar dados (Simulação de teste)
+        run: |
+          echo "Novo dado recebido e processado com sucesso em $(date)" >> log.txt
+
+      - name: Salvar alterações no GitHub
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add log.txt
+          git commit -m "Processamento automático" || exit 0
+          git push
