@@ -3,7 +3,7 @@ name: Atualizar Site Serpro
 on:
   push:
     paths:
-      - 'dados.json' # Só roda quando o Google atualizar este arquivo
+      - 'dados.csv' # Só roda quando o Google atualizar este arquivo
 
 jobs:
   build:
