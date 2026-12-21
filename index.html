@@ -1,0 +1,13 @@
+html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="UTF-8"><title>Teste Serpro</title></head>
+<body>
+  <h1>Dados Recebidos:</h1>
+  <pre id="resultado">Carregando...</pre>
+  <script>
+    fetch('dados.json')
+      .then(res => res.json())
+      .then(data => document.getElementById('resultado').textContent = JSON.stringify(data, null, 2));
+  </script>
+</body>
