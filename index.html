@@ -1,13 +1,199 @@
-html
 <!DOCTYPE html>
 <html lang="pt-BR">
-<head><meta charset="UTF-8"><title>Teste Serpro</title></head>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Relatório de Dados - Serpro</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #1a56db;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 1.5rem;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .card-total {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 1.5rem;
+      border-radius: 12px;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    .card-total span {
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.9;
+    }
+
+    .card-total h2 {
+      font-size: 2rem;
+      margin-top: 0.25rem;
+    }
+
+    .table-wrapper {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f9fafb;
+      padding: 0.875rem 1.25rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th.valor, td.valor {
+      text-align: right;
+    }
+
+    td {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background-color: #f9fafb;
+    }
+
+    td.valor {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
 <body>
-  <h1>Dados Recebidos:</h1>
-  <pre id="resultado">Carregando...</pre>
+  <div class="container">
+    <header>
+      <h1>Demonstrativo Financeiro</h1>
+      <p>Dados extraídos automaticamente via integração Serpro</p>
+    </header>
+
+    <div class="card-total">
+      <span>Total Geral</span>
+      <h2 id="total-geral">R$ 0,00</h2>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th class="valor">Valor (R$)</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-corpo">
+          <tr>
+            <td colspan="2" class="status">Carregando dados...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
   <script>
-    fetch('dados.csv')
-      .then(res => res.text())
-      .then(data => document.getElementById('resultado').textContent = JSON.stringify(data, null, 2));
+    const formatarMoeda = (valor) => {
+      return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+
+    // Adiciona timestamp (?t=...) para evitar cache antigo do navegador
+    fetch('dados.csv?t=' + new Date().getTime())
+      .then(response => {
+        if (!response.ok) throw new Error('Arquivo dados.csv não encontrado.');
+        return response.text();
+      })
+      .then(csvText => {
+        // Divide por \r\n ou \n e remove linhas vazias
+        const linhas = csvText.trim().split(/\r?\n/).filter(linha => linha.trim() !== '');
+        const corpoTabela = document.getElementById('tabela-corpo');
+        corpoTabela.innerHTML = '';
+
+        let somaTotal = 0;
+
+        // Começa do índice 1 para pular o cabeçalho ("descricao;valor")
+        for (let i = 1; i < linhas.length; i++) {
+          const colunas = linhas[i].split(';');
+          if (colunas.length >= 2) {
+            const descricao = colunas[0].trim();
+            const valorNumerico = parseFloat(colunas[1].trim().replace(',', '.'));
+
+            if (!isNaN(valorNumerico)) {
+              somaTotal += valorNumerico;
+
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td>${descricao}</td>
+                <td class="valor">${formatarMoeda(valorNumerico)}</td>
+              `;
+              corpoTabela.appendChild(tr);
+            }
+          }
+        }
+
+        document.getElementById('total-geral').textContent = formatarMoeda(somaTotal);
+      })
+      .catch(erro => {
+        document.getElementById('tabela-corpo').innerHTML = `
+          <tr><td colspan="2" class="status">Erro ao carregar dados: ${erro.message}</td></tr>
+        `;
+      });
   </script>
 </body>
+</html>
