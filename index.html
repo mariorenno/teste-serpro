@@ -6,8 +6,8 @@ html
   <h1>Dados Recebidos:</h1>
   <pre id="resultado">Carregando...</pre>
   <script>
-    fetch('dados.json')
-      .then(res => res.json())
+    fetch('dados.csv')
+      .then(res => res.text())
       .then(data => document.getElementById('resultado').textContent = JSON.stringify(data, null, 2));
   </script>
 </body>
